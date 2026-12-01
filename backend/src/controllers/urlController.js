@@ -3,6 +3,9 @@ const validator = require('validator');
 const Url = require('../models/Url');
 const Visit = require('../models/Visit');
 
+const getBaseUrl = () =>
+  (process.env.BASE_URL || `http://localhost:${process.env.PORT || 5000}`).replace(/\/$/, '');
+
 // POST /api/urls
 const createUrl = async (req, res, next) => {
   try {
@@ -15,14 +18,15 @@ const createUrl = async (req, res, next) => {
       return res.status(400).json({ message: 'Please provide a valid URL (include http:// or https://)' });
     }
 
-    let shortCode = alias ? alias.trim() : nanoid(7);
+    const normalizedAlias = typeof alias === 'string' ? alias.trim() : '';
+    let shortCode = normalizedAlias || nanoid(7);
 
     // Validate alias format
-    if (alias) {
-      if (!/^[a-zA-Z0-9_-]+$/.test(alias)) {
+    if (normalizedAlias) {
+      if (!/^[a-zA-Z0-9_-]+$/.test(normalizedAlias)) {
         return res.status(400).json({ message: 'Alias can only contain letters, numbers, hyphens, and underscores' });
       }
-      const existing = await Url.findOne({ shortCode: alias });
+      const existing = await Url.findOne({ shortCode: normalizedAlias });
       if (existing) {
         return res.status(409).json({ message: 'This alias is already taken' });
       }
@@ -40,13 +44,13 @@ const createUrl = async (req, res, next) => {
       userId: req.user._id,
       originalUrl,
       shortCode,
-      alias: alias || null,
+      alias: normalizedAlias || null,
       expiresAt: expiresAt || null,
     });
 
     res.status(201).json({
       ...url.toObject(),
-      shortUrl: `${process.env.BASE_URL}/${shortCode}`,
+      shortUrl: `${getBaseUrl()}/${shortCode}`,
     });
   } catch (err) {
     next(err);
@@ -59,7 +63,7 @@ const getUserUrls = async (req, res, next) => {
     const urls = await Url.find({ userId: req.user._id }).sort({ createdAt: -1 });
     const result = urls.map((u) => ({
       ...u.toObject(),
-      shortUrl: `${process.env.BASE_URL}/${u.shortCode}`,
+      shortUrl: `${getBaseUrl()}/${u.shortCode}`,
     }));
     res.json(result);
   } catch (err) {
@@ -100,7 +104,7 @@ const updateUrl = async (req, res, next) => {
     if (expiresAt !== undefined) url.expiresAt = expiresAt;
 
     await url.save();
-    res.json({ ...url.toObject(), shortUrl: `${process.env.BASE_URL}/${url.shortCode}` });
+    res.json({ ...url.toObject(), shortUrl: `${getBaseUrl()}/${url.shortCode}` });
   } catch (err) {
     next(err);
   }
@@ -147,7 +151,7 @@ const getUrlAnalytics = async (req, res, next) => {
     ]);
 
     res.json({
-      url: { ...url.toObject(), shortUrl: `${process.env.BASE_URL}/${url.shortCode}` },
+      url: { ...url.toObject(), shortUrl: `${getBaseUrl()}/${url.shortCode}` },
       totalClicks: url.clickCount,
       lastVisitedAt: url.lastVisitedAt,
       recentVisits: visits,
@@ -183,7 +187,7 @@ const getPublicStats = async (req, res, next) => {
 
     res.json({
       shortCode: url.shortCode,
-      shortUrl: `${process.env.BASE_URL}/${url.shortCode}`,
+      shortUrl: `${getBaseUrl()}/${url.shortCode}`,
       originalUrl: url.originalUrl,
       totalClicks: url.clickCount,
       lastVisitedAt: url.lastVisitedAt,

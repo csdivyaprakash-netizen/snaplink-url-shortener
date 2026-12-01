@@ -182,6 +182,41 @@ VITE_API_URL=http://localhost:5000
 VITE_BASE_URL=http://localhost:5000
 ```
 
+## 🚀 Deploy (Render + Vercel)
+
+This project can be deployed with the backend on Render, the frontend on Vercel, and MongoDB Atlas as the database.
+
+### 1. Deploy the backend to Render
+
+1. In Render, create a **Web Service** and connect this repository.
+2. Set **Root Directory** to `backend`, **Build Command** to `npm install`, and **Start Command** to `npm start`.
+3. Add these environment variables in the Render service settings:
+
+   | Name | Value |
+   |---|---|
+   | `MONGO_URI` | Your MongoDB Atlas connection string, with a database name such as `urlshortener` |
+   | `JWT_SECRET` | A long, randomly generated secret |
+   | `BASE_URL` | The Render service URL, e.g. `https://your-service.onrender.com` |
+   | `CLIENT_URL` | Your Vercel site URL; set this after deploying the frontend |
+
+   Render provides `PORT` automatically. Do not set `BASE_URL` to include `/api`.
+4. Deploy the service and verify `https://your-service.onrender.com/api/health` returns a JSON status.
+
+### 2. Deploy the frontend to Vercel
+
+1. Import the same repository into Vercel and set **Root Directory** to `frontend`.
+2. Use the Vite defaults: build command `npm run build`, output directory `dist`.
+3. Set these environment variables in Vercel:
+
+   | Name | Value |
+   |---|---|
+   | `VITE_API_URL` | The Render service URL, e.g. `https://your-service.onrender.com` |
+   | `VITE_BASE_URL` | The same Render service URL |
+
+4. Deploy the frontend, then set the deployed Vercel site URL as the Render `CLIENT_URL` and redeploy/restart the backend.
+
+The `frontend/vercel.json` rewrite supports direct navigation to client-side routes such as `/login` and `/stats/:shortCode`. Keep MongoDB credentials and `JWT_SECRET` only in Render's environment settings; never put them in Vercel variables or commit them to the repository.
+
 ---
 
 ## 🤔 Assumptions Made
